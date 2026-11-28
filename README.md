@@ -5,25 +5,26 @@ Runs as a **Cloudflare Worker** (TypeScript) that receives Telegram webhooks, ba
 
 ## How it fits together
 ```
-Telegram ──webhook──► Worker (this repo) ──► D1: users, watchlist (read/write), predictions (read)
-                                               ▲
-Daily job (GitHub Actions, ML repo) ───────────┘  reads watchlist, writes predictions, sends alerts
+Telegram ──webhook──► Worker (this repo) ──reads──► D1: predictions
+                                                       ▲
+Daily job (GitHub Actions, ML repo) ──writes───────────┘  one row per route × departure date per day
 ```
-- The bot **never runs the model**. It shows the latest row from `predictions`.
-  With no prediction yet, it falls back to *Baseline B* (buy ~6 weeks before departure) and says so.
+- **One feature:** ask about a flight, get BUY/WAIT plus the two target probabilities:
+  ```
+  ✈️ SIN → NRT · 15 Mar 2027
+  Today: S$452
+  Recommendation: WAIT
+  62% chance of a ≥5% drop before departure      ← Target 1
+  31% chance within the next 7 days              ← Target 2 (k = 7)
+  ```
+- The bot **never runs the model**; it shows the latest `predictions` row. The threshold (X) and horizon (k)
+  come from the row, so the text always matches what the model was trained on.
 - Replies are returned in the webhook response, so the Worker needs **no bot token** — only the webhook secret.
-  (The bot token is needed by the daily alert job and `scripts/set-webhook.sh`.)
-- Only Telegram chat IDs are stored — no names or usernames.
-- `migrations/` is the D1 schema and the contract with the ML repo.
+- **No user data is stored.** `migrations/` is the D1 schema and the contract with the ML repo.
 
-## Commands
-| Command | |
-|---|---|
-| `/watch SIN NRT 2027-03-15` | Watch a one-way economy flight (origin defaults to SIN; 7–120 days out) |
-| `/list` | Watched flights |
-| `/check` / `/check 3` | Latest recommendation for all / one watch |
-| `/unwatch 3` | Stop watching |
-| `/routes`, `/help` | |
+## Usage
+`/check SIN NRT 2027-03-15`, or just send `NRT 2027-03-15`. `/start` and `/help` show instructions.
+SIN to BKK, KUL, DPS, TPE, NRT, ICN, HKG, LHR; one-way economy; 7–120 days out.
 
 ## Local development
 ```bash
@@ -37,7 +38,7 @@ Send a fake update:
 ```bash
 curl -X POST localhost:8787/webhook \
   -H 'X-Telegram-Bot-Api-Secret-Token: local-dev-secret' -H 'content-type: application/json' \
-  -d '{"update_id":1,"message":{"chat":{"id":1,"type":"private"},"text":"/watch SIN NRT 2027-03-15"}}'
+  -d '{"update_id":1,"message":{"chat":{"id":1,"type":"private"},"text":"/check SIN NRT 2027-03-15"}}'
 ```
 
 ## Deploy

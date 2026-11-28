@@ -44,7 +44,7 @@ function isValidIsoDate(s: string): boolean {
 }
 
 /**
- * Parse "/watch" arguments. Accepts "SIN NRT 2027-03-15" or "NRT 2027-03-15" (origin defaults to SIN).
+ * Parse "/check" arguments. Accepts "SIN NRT 2027-03-15" or "NRT 2027-03-15" (origin defaults to SIN).
  */
 export function parseTrip(args: string[], today: string): ParseResult {
   const parts = args.map((a) => a.trim().toUpperCase()).filter(Boolean);
@@ -52,7 +52,7 @@ export function parseTrip(args: string[], today: string): ParseResult {
   // so "SIN NRT" (date forgotten) gets the usage message rather than a confusing route error.
   if (parts.length === 2 && /\d/.test(parts[1]!)) parts.unshift(ORIGIN);
   if (parts.length !== 3) {
-    return { ok: false, error: "Usage: /watch SIN NRT 2027-03-15" };
+    return { ok: false, error: "Usage: /check SIN NRT 2027-03-15" };
   }
   const [origin, destination, date] = parts as [string, string, string];
 
@@ -60,7 +60,7 @@ export function parseTrip(args: string[], today: string): ParseResult {
     return { ok: false, error: `Only flights from ${ORIGIN} are supported for now.` };
   }
   if (!(destination in DESTINATIONS)) {
-    return { ok: false, error: `${destination} isn't a supported destination yet. See /routes.` };
+    return { ok: false, error: `${destination} isn't a supported destination yet. Send /help for the list.` };
   }
   if (!isValidIsoDate(date)) {
     return { ok: false, error: "Date must be YYYY-MM-DD, e.g. 2027-03-15." };

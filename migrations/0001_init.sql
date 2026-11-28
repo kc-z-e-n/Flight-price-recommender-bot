@@ -1,40 +1,21 @@
 -- Xaerofly D1 schema.
--- This file is the contract between repos:
---   * the bot (this repo) writes `users` and `watchlist`, reads `predictions`
---   * the daily job in Flight-price-recommender reads `watchlist`, writes `predictions`,
---     and updates watchlist.last_action / last_alerted_at when it sends an alert.
--- Only Telegram chat IDs are stored — no names or usernames.
-
-CREATE TABLE users (
-  chat_id      INTEGER PRIMARY KEY,
-  start_source TEXT,                                   -- deep-link source, e.g. "web" from t.me/<bot>?start=web
-  created_at   TEXT NOT NULL DEFAULT (datetime('now'))
-);
-
-CREATE TABLE watchlist (
-  id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  chat_id         INTEGER NOT NULL REFERENCES users(chat_id),
-  origin          TEXT NOT NULL,                       -- IATA, e.g. SIN
-  destination     TEXT NOT NULL,                       -- IATA, e.g. NRT
-  departure_date  TEXT NOT NULL,                       -- YYYY-MM-DD
-  active          INTEGER NOT NULL DEFAULT 1,
-  last_action     TEXT,                                -- BUY | WAIT, last recommendation sent (set by daily job)
-  last_alerted_at TEXT,
-  created_at      TEXT NOT NULL DEFAULT (datetime('now')),
-  UNIQUE (chat_id, origin, destination, departure_date)
-);
-CREATE INDEX idx_watchlist_trip ON watchlist (origin, destination, departure_date) WHERE active = 1;
+-- Contract between repos:
+--   * the daily job in Flight-price-recommender writes one row per (route, departure date) per day
+--   * the bot (this repo) only reads the latest row for the flight a user asks about
+-- No user data is stored.
 
 CREATE TABLE predictions (
-  origin         TEXT NOT NULL,
-  destination    TEXT NOT NULL,
-  departure_date TEXT NOT NULL,
+  origin         TEXT NOT NULL,                        -- IATA, e.g. SIN
+  destination    TEXT NOT NULL,                        -- IATA, e.g. NRT
+  departure_date TEXT NOT NULL,                        -- YYYY-MM-DD
   scored_date    TEXT NOT NULL,                        -- YYYY-MM-DD (SGT) the score was produced
-  price          REAL,
-  currency       TEXT,
-  p_drop_dep     REAL,                                 -- Target 1: P(>= X% drop before departure)
-  p_drop_7d      REAL,                                 -- Target 2: P(>= X% drop within 7 days)
-  action         TEXT NOT NULL,                        -- BUY | WAIT
-  model_version  TEXT NOT NULL,
+  price          REAL,                                 -- today's cheapest fare
+  currency       TEXT,                                 -- e.g. SGD
+  action         TEXT NOT NULL CHECK (action IN ('BUY', 'WAIT')),  -- Target 1 classification
+  p_drop_dep     REAL,                                 -- Target 1: P(drop >= drop_pct before departure)
+  p_drop_k       REAL,                                 -- Target 2: P(drop >= drop_pct within horizon_days)
+  drop_pct       REAL NOT NULL DEFAULT 0.05,           -- X in the target definitions
+  horizon_days   INTEGER NOT NULL DEFAULT 7,           -- k in Target 2
+  model_version  TEXT NOT NULL,                        -- e.g. "baseline-b", "lgbm-2027-01-10"
   PRIMARY KEY (origin, destination, departure_date, scored_date)
 );

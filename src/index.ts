@@ -56,7 +56,7 @@ export default {
     if (!msg?.text || msg.chat.type !== "private") return json({});
 
     try {
-      const text = await handleText(env.DB, msg.chat.id, msg.text);
+      const text = await handleText(env.DB, msg.text);
       return json({
         method: "sendMessage",
         chat_id: msg.chat.id,

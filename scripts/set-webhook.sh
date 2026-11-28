@@ -16,10 +16,6 @@ echo
 curl -sS "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setMyCommands" \
   -H 'content-type: application/json' \
   -d '{"commands":[
-    {"command":"watch","description":"Watch a flight: /watch SIN NRT 2027-03-15"},
-    {"command":"list","description":"Your watched flights"},
-    {"command":"check","description":"Latest buy/wait recommendation"},
-    {"command":"unwatch","description":"Stop watching a flight"},
-    {"command":"routes","description":"Supported routes"},
-    {"command":"help","description":"How it works"}]}'
+    {"command":"check","description":"Buy now or wait? /check SIN NRT 2027-03-15"},
+    {"command":"help","description":"How to use the bot"}]}'
 echo

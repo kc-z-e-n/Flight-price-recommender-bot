@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCommand } from "../src/commands";
-import { escapeHtml, formatRecommendation, prettyDate } from "../src/format";
-import { baselineRecommendation, recommend, type PredictionRow } from "../src/recommend";
+import type { PredictionRow } from "../src/db";
+import { escapeHtml, formatPrediction, prettyDate } from "../src/format";
 import { daysBetween, parseTrip, todaySgt } from "../src/trips";
 
 const TODAY = "2026-11-28";
@@ -28,6 +28,7 @@ describe("parseTrip", () => {
 
   it.each([
     [["SIN", "NRT"], "Usage"],
+    [["hello"], "Usage"],
     [["KUL", "NRT", "2027-03-15"], "Only flights from SIN"],
     [["SIN", "JFK", "2027-03-15"], "isn't a supported destination"],
     [["SIN", "NRT", "15/03/2027"], "YYYY-MM-DD"],
@@ -49,50 +50,60 @@ describe("parseTrip", () => {
 
 describe("parseCommand", () => {
   it("strips the bot mention and splits args", () => {
-    expect(parseCommand("/Watch@XaeroflyBot  SIN NRT 2027-03-15")).toEqual({
-      name: "watch",
+    expect(parseCommand("/Check@XaeroflyBot  SIN NRT 2027-03-15")).toEqual({
+      name: "check",
       args: ["SIN", "NRT", "2027-03-15"],
     });
   });
-  it("returns null for plain text", () => {
-    expect(parseCommand("hello")).toBeNull();
+  it("treats plain text as a check", () => {
+    expect(parseCommand("NRT 2027-03-15")).toEqual({ name: "check", args: ["NRT", "2027-03-15"] });
   });
 });
 
-describe("recommend", () => {
+describe("formatPrediction", () => {
   const trip = { origin: "SIN", destination: "NRT", departureDate: "2027-03-15" };
+  const row: PredictionRow = {
+    origin: "SIN",
+    destination: "NRT",
+    departure_date: "2027-03-15",
+    scored_date: TODAY,
+    price: 452,
+    currency: "SGD",
+    action: "WAIT",
+    p_drop_dep: 0.62,
+    p_drop_k: 0.31,
+    drop_pct: 0.05,
+    horizon_days: 7,
+    model_version: "lgbm-test",
+  };
 
-  it("uses the 6-week baseline when there is no prediction", () => {
-    expect(baselineRecommendation(trip, TODAY)).toMatchObject({ action: "WAIT", source: "baseline" });
-    expect(baselineRecommendation(trip, "2027-02-01")).toMatchObject({ action: "BUY", daysToDeparture: 42 });
+  it("matches the agreed message layout", () => {
+    expect(formatPrediction(trip, row, TODAY)).toBe(
+      [
+        "✈️ <b>SIN → NRT · 15 Mar 2027</b>",
+        "Today: <b>S$452</b>",
+        "Recommendation: <b>WAIT</b>",
+        "62% chance of a ≥5% drop before departure",
+        "31% chance within the next 7 days",
+      ].join("\n"),
+    );
   });
 
-  it("uses the latest prediction and flags stale ones", () => {
-    const row: PredictionRow = {
-      origin: "SIN",
-      destination: "NRT",
-      departure_date: "2027-03-15",
-      scored_date: "2026-11-25",
-      price: 452,
-      currency: "SGD",
-      p_drop_dep: 0.62,
-      p_drop_7d: 0.31,
-      action: "WAIT",
-      model_version: "lgbm-v1",
-    };
-    const rec = recommend(trip, TODAY, row);
-    expect(rec).toMatchObject({ action: "WAIT", source: "model", stale: true });
-    expect(recommend(trip, "2026-11-26", row).stale).toBe(false);
-
-    const text = formatRecommendation(trip, rec);
-    expect(text).toContain("S$452");
-    expect(text).toContain("62% chance");
-    expect(text).toContain("31% chance within the next 7 days");
-    expect(text).toContain("may be out of date");
+  it("uses the threshold and horizon from the row", () => {
+    const text = formatPrediction(trip, { ...row, drop_pct: 0.1, horizon_days: 14 }, TODAY);
+    expect(text).toContain("≥10% drop");
+    expect(text).toContain("next 14 days");
   });
 
-  it("explains the baseline in the message", () => {
-    expect(formatRecommendation(trip, baselineRecommendation(trip, TODAY))).toContain("rule of thumb");
+  it("omits probabilities that are missing (e.g. baseline rows)", () => {
+    const text = formatPrediction(trip, { ...row, p_drop_dep: null, p_drop_k: null, action: "BUY" }, TODAY);
+    expect(text).toContain("Recommendation: <b>BUY</b>");
+    expect(text).not.toContain("chance");
+  });
+
+  it("flags stale predictions", () => {
+    expect(formatPrediction(trip, row, "2026-12-01")).toContain("may be out of date");
+    expect(formatPrediction(trip, row, "2026-11-30")).not.toContain("may be out of date");
   });
 });
 
