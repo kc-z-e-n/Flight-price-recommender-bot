@@ -21,6 +21,9 @@ export function tripTitle(t: Trip): string {
   return `${t.origin} → ${t.destination} · ${prettyDate(t.departureDate)}`;
 }
 
+/** Answers "should I buy now?": tick = buy now, cross = wait. */
+export const ACTION_EMOJI = { BUY: "✅", WAIT: "❌" } as const;
+
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 function money(price: number, currency: string | null): string {
@@ -31,14 +34,14 @@ function money(price: number, currency: string | null): string {
 /**
  * ✈️ SIN → NRT · 15 Mar 2027
  * Today: S$452
- * Recommendation: WAIT
+ * Recommendation: ❌ WAIT
  * 62% chance of a ≥5% drop before departure
  * 31% chance within the next 7 days
  */
 export function formatPrediction(trip: Trip, row: PredictionRow, today: string): string {
   const lines = [`✈️ <b>${tripTitle(trip)}</b>`];
   if (row.price != null) lines.push(`Today: <b>${money(row.price, row.currency)}</b>`);
-  lines.push(`Recommendation: <b>${row.action}</b>`);
+  lines.push(`Recommendation: ${ACTION_EMOJI[row.action]} <b>${row.action}</b>`);
   if (row.p_drop_dep != null) lines.push(`${pct(row.p_drop_dep)} chance of a ≥${pct(row.drop_pct)} drop before departure`);
   if (row.p_drop_k != null) lines.push(`${pct(row.p_drop_k)} chance within the next ${row.horizon_days} days`);
   if (daysBetween(row.scored_date, today) > STALE_AFTER_DAYS) {

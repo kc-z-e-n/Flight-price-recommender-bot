@@ -82,7 +82,7 @@ describe("formatPrediction", () => {
       [
         "✈️ <b>SIN → NRT · 15 Mar 2027</b>",
         "Today: <b>S$452</b>",
-        "Recommendation: <b>WAIT</b>",
+        "Recommendation: ❌ <b>WAIT</b>",
         "62% chance of a ≥5% drop before departure",
         "31% chance within the next 7 days",
       ].join("\n"),
@@ -97,7 +97,7 @@ describe("formatPrediction", () => {
 
   it("omits probabilities that are missing (e.g. baseline rows)", () => {
     const text = formatPrediction(trip, { ...row, p_drop_dep: null, p_drop_k: null, action: "BUY" }, TODAY);
-    expect(text).toContain("Recommendation: <b>BUY</b>");
+    expect(text).toContain("Recommendation: ✅ <b>BUY</b>");
     expect(text).not.toContain("chance");
   });
 

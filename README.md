@@ -13,7 +13,7 @@ Daily job (GitHub Actions, ML repo) ──writes──────────�
   ```
   ✈️ SIN → NRT · 15 Mar 2027
   Today: S$452
-  Recommendation: WAIT
+  Recommendation: ❌ WAIT
   62% chance of a ≥5% drop before departure      ← Target 1
   31% chance within the next 7 days              ← Target 2 (k = 7)
   ```
