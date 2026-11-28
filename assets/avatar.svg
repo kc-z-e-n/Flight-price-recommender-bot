@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050b18"/><stop offset=".55" stop-color="#071426"/><stop offset="1" stop-color="#0f3a5c"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2aa3e8" stop-opacity=".35"/><stop offset="1" stop-color="#2aa3e8" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ff5a6e" stop-opacity=".6"/><stop offset="1" stop-color="#ff5a6e" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="640" height="640" fill="url(#bg)"/>
+  <!-- flight path + plane -->
+  <path d="M140 250 C 230 150, 360 140, 450 190" fill="none" stroke="#7cc6f2" stroke-width="7" stroke-dasharray="16 18" stroke-linecap="round"/>
+  <g transform="translate(436 160) rotate(22) scale(1.9)">
+    <path d="M0 14 40 0 28 26l-7-8-21-4Z" fill="#e9f4fb"/><path d="m21 18 19-18" stroke="#071426" stroke-width="1.5"/>
+  </g>
+  <!-- fare line dipping to BUY point -->
+  <path d="M130 330 L200 310 L260 360 L330 340 L400 440 L470 380 L520 300 L520 500 L130 500Z" fill="url(#area)"/>
+  <polyline points="130,330 200,310 260,360 330,340 400,440 470,380 520,300" fill="none" stroke="#2aa3e8" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="400" cy="440" r="60" fill="url(#glow)"/>
+  <circle cx="400" cy="440" r="20" fill="#ff5a6e"/>
+</svg>
