@@ -1,0 +1,2 @@
+# Copy to .dev.vars for `wrangler dev` (gitignored). Any random string works locally.
+TELEGRAM_WEBHOOK_SECRET=local-dev-secret

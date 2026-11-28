@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "xaerofly-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "xaerofly",
+      // Replace with the id printed by `npx wrangler d1 create xaerofly`
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ]
+  // Secrets (not in this file): TELEGRAM_WEBHOOK_SECRET — `npx wrangler secret put TELEGRAM_WEBHOOK_SECRET`
+}
